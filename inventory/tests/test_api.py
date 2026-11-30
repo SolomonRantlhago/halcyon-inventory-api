@@ -286,6 +286,28 @@ class PurchaseOrderTests(InventoryTestCase):
         self.assertEqual(response.status_code, 204)
         self.assertEqual(PurchaseOrder.objects.count(), 1)
 
+    def test_owner_cannot_cancel_approved_order(self):
+        order = self.create_order()
+        url = f"/api/purchase-orders/{order['id']}"
+        self.as_admin()
+        self.client.post(f"{url}/approve/")
+        self.as_alice()
+        response = self.client.post(f"{url}/cancel/")
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["error"]["code"], "permission_denied")
+        self.assertEqual(PurchaseOrder.objects.get(pk=order["id"]).status, "approved")
+
+    def test_admin_can_cancel_approved_order(self):
+        order = self.create_order()
+        url = f"/api/purchase-orders/{order['id']}"
+        self.as_admin()
+        self.client.post(f"{url}/approve/")
+        response = self.client.post(f"{url}/cancel/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "cancelled")
+        self.stock.refresh_from_db()
+        self.assertEqual(self.stock.quantity, 3)  # cancelling never adds stock
+
     def test_other_user_cannot_cancel(self):
         order = self.create_order()
         self.client.force_authenticate(self.bob)
