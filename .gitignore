@@ -7,3 +7,4 @@ staticfiles/
 .coverage
 htmlcov/
 .env
+.vscode/
