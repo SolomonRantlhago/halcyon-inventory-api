@@ -82,7 +82,7 @@ config/      settings, URLs, WSGI/ASGI
 
 **Validation rules:** SKU format (`^[A-Z0-9][A-Z0-9-]{2,31}$`, auto-uppercased), warehouse code format, prices must be greater than zero, quantities cannot be negative, order lines need quantity ≥ 1, one line per product per order, and an order can only contain products the chosen supplier actually supplies (and the supplier must be active).
 
-**Purchase order lifecycle:** `pending → approved → received`, or `cancelled` from pending/approved. Transitions run inside a transaction with `select_for_update` row locks. Receiving an order adds each line's quantity to the destination warehouse's `StockLevel` atomically. Invalid transitions return `409`.
+**Purchase order lifecycle:** `pending → approved → received`, or `cancelled` from pending/approved (owners may cancel only their own *pending* orders; cancelling an approved order requires an admin, otherwise `403`). Transitions run inside a transaction with `select_for_update` row locks. Receiving an order adds each line's quantity to the destination warehouse's `StockLevel` atomically. Invalid transitions return `409`.
 
 ## Authentication & roles
 
@@ -92,7 +92,7 @@ Access tokens last 30 minutes; refresh tokens 1 day.
 | Resource | Standard user | Admin |
 | --- | --- | --- |
 | Suppliers, warehouses, products, stock levels | read | full CRUD |
-| Purchase orders | create; read / edit / cancel / delete **own pending** orders | all orders; approve, receive |
+| Purchase orders | create; read / edit / cancel / delete **own pending** orders (an approved order can no longer be cancelled by its owner) | all orders; approve, receive, cancel pending **or approved** orders |
 
 Self-registration (`POST /api/auth/register/`) always creates a **standard** user; the role cannot be chosen by the client.
 
