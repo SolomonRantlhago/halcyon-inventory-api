@@ -24,7 +24,9 @@ A containerised backend microservice for managing suppliers, warehouses, product
 ```bash
 git clone https://github.com/SolomonRantlhago/halcyon-inventory-api.git
 cd halcyon-inventory-api
-cp .env.example .env            # optional: override DB credentials / SECRET_KEY
+cp .env.example .env            # Windows PowerShell: Copy-Item .env.example .env
+# Open .env and fill in POSTGRES_PASSWORD and SECRET_KEY (required, no defaults).
+# Generate each value with: python -c "import secrets; print(secrets.token_urlsafe(48))"
 docker compose up --build
 ```
 
@@ -248,8 +250,12 @@ flake8 .
 Stage 1 builds wheels; stage 2 installs them with `--no-index` into a slim image, runs as a non-root user, collects static files for WhiteNoise, and serves with gunicorn after an entrypoint that applies migrations.
 
 ### Environment variables
-`DATABASE_URL`, `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS` (see `.env.example`).  
+
+`DATABASE_URL`, `POSTGRES_PASSWORD`, `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS` (see `.env.example`).
+
 `SECRET_KEY` is **required**: the service refuses to start without it (only `DEBUG=true` local runs and the test suite may omit it). `ALLOWED_HOSTS` has no default, so set it to your hostnames (comma-separated) in any deployed environment.
+
+With docker compose, `POSTGRES_PASSWORD` and `SECRET_KEY` have no defaults: `docker compose` refuses to start until both are set in `.env`.
 
 ---
 
