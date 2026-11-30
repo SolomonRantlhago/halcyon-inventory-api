@@ -24,7 +24,7 @@ RUN addgroup --system app && adduser --system --ingroup app app
 
 COPY --chown=app:app . .
 RUN chmod +x docker-entrypoint.sh \
-    && python manage.py collectstatic --noinput \
+    && SECRET_KEY=build-time-only python manage.py collectstatic --noinput \
     && chown -R app:app /app
 
 USER app

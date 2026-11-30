@@ -1,9 +1,11 @@
 """Django settings for the Halcyon Inventory & Supply Chain Fulfilment API."""
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -12,9 +14,24 @@ def env_bool(name, default=False):
     return os.environ.get(name, str(default)).lower() in ("1", "true", "yes", "on")
 
 
-SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-change-me-in-production")
 DEBUG = env_bool("DEBUG", False)
-ALLOWED_HOSTS = [h for h in os.environ.get("ALLOWED_HOSTS", "*").split(",") if h]
+RUNNING_TESTS = len(sys.argv) > 1 and sys.argv[1] == "test"
+
+# No silent insecure defaults: a missing SECRET_KEY stops the service from starting.
+# A throwaway key is only allowed for local development (DEBUG=true) and the test run.
+SECRET_KEY = os.environ.get("SECRET_KEY", "")
+if not SECRET_KEY:
+    if DEBUG or RUNNING_TESTS:
+        SECRET_KEY = "insecure-local-development-key-never-use-in-production"
+    else:
+        raise ImproperlyConfigured(
+            "The SECRET_KEY environment variable is required. "
+            "(Set DEBUG=true only for local development.)"
+        )
+
+# Comma-separated list, e.g. "api.example.com,localhost". Empty means no host is allowed
+# (Django still permits localhost when DEBUG=true).
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
