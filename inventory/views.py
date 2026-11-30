@@ -3,6 +3,7 @@ from django.db.models.functions import Coalesce
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -131,5 +132,8 @@ class PurchaseOrderViewSet(viewsets.ModelViewSet):
     @extend_schema(request=None, responses=PurchaseOrderSerializer)
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
-        """Owner or admin: pending/approved -> cancelled."""
+        """Owner: cancel own pending order. Admin: cancel a pending or approved order."""
+        order = self.get_object()
+        if order.status == PurchaseOrder.Status.APPROVED and not is_admin(request.user):
+            raise PermissionDenied("Only an administrator can cancel an approved order.")
         return self._transition(request, "cancel")
