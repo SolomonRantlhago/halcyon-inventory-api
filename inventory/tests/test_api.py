@@ -275,6 +275,19 @@ class PurchaseOrderTests(InventoryTestCase):
         self.assertEqual(self.client.delete(f"{url}/").status_code, 409)
         self.assertEqual(self.client.post(f"{url}/cancel/").status_code, 409)
 
+    def test_repeated_receive_is_rejected_and_adds_stock_once(self):
+        order = self.create_order()
+        url = f"/api/purchase-orders/{order['id']}"
+        self.as_admin()
+        self.client.post(f"{url}/approve/")
+        first = self.client.post(f"{url}/receive/")
+        self.assertEqual(first.status_code, 200)
+        second = self.client.post(f"{url}/receive/")
+        self.assertEqual(second.status_code, 409)
+        self.assertEqual(second.json()["error"]["code"], "conflict")
+        self.stock.refresh_from_db()
+        self.assertEqual(self.stock.quantity, 13)  # 3 + 10, counted once
+
     def test_owner_can_cancel_and_delete_pending(self):
         order = self.create_order()
         url = f"/api/purchase-orders/{order['id']}"

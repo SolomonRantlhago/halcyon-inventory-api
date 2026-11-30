@@ -73,6 +73,15 @@ class ModelTests(InventoryTestCase):
             StockLevel.objects.get(product=self.product, warehouse=other).quantity, 7
         )
 
+    def test_receiving_twice_raises_conflict_and_adds_stock_once(self):
+        order = self.make_order(quantity=10)
+        order.approve()
+        order.receive()
+        with self.assertRaises(ConflictError):
+            order.receive()
+        self.stock.refresh_from_db()
+        self.assertEqual(self.stock.quantity, 13)  # 3 + 10, counted once
+
     def test_invalid_transitions_raise_conflict(self):
         order = self.make_order()
         with self.assertRaises(ConflictError):
