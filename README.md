@@ -248,6 +248,16 @@ flake8 .
 2. **test** — starts a PostgreSQL 16 service container, checks for missing migrations, runs the suite against a temporary test database, fails if coverage is below 80%
 3. **build** — builds the multi-stage Docker image with Buildx (optional push to DockerHub from `main` when secrets are set)
 
+Every run publishes the coverage table in the job summary and uploads it (with an HTML report) as the `coverage-report` artifact on the run's page, so the result can be checked without re-running anything.
+
+### Test results
+
+Last full run (PostgreSQL 16, `coverage run manage.py test`): **55 tests, all passing, 98% coverage** (threshold 80%). `flake8` and `makemigrations --check` are clean.
+
+Order-receipt safety is covered by two tests: a repeated `receive` returns `409` and adds stock once (`test_repeated_receive_is_rejected_and_adds_stock_once`), and two simultaneous `receive` requests on the same order produce one `200` and one `409` with stock increased once (`ConcurrentReceiptTests`, which needs PostgreSQL row locking and is skipped on SQLite). Cancelling an approved order is covered for both owner (rejected) and admin (allowed).
+
+CI status: [latest passing run](https://github.com/SolomonRantlhago/halcyon-inventory-api/actions/runs/46447498186) (lint, test with coverage, Docker build).
+
 ### Dockerfile notes
 Stage 1 builds wheels; stage 2 installs them with `--no-index` into a slim image, runs as a non-root user, collects static files for WhiteNoise, and serves with gunicorn after an entrypoint that applies migrations.
 
