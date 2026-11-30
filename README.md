@@ -220,8 +220,8 @@ Indexes speed up reads but cost write time and storage, so each one maps to a re
 | Index | Query it serves | Reasoning |
 | --- | --- | --- |
 | `Product.sku` (unique) | Lookups and duplicate prevention by SKU | The uniqueness constraint creates the index for free; SKU is the natural business key. |
-| `Product (name)` | `?search=` / ordering by name | Name is the most common list sort/search column. |
-| `Product (category, name)` | `?category=Hardware` sorted by name | Composite: equality on the leading column, then ordered by `name` without an extra sort. |
+| `Product (name)` | Sorting the product list by name (`?ordering=name`) | Lets PostgreSQL return rows already in name order. It does **not** speed up `?search=`: DRF's `SearchFilter` runs `name ILIKE '%term%'`, and a leading wildcard cannot use an ordinary B-tree index. |
+| `Product (category, name)` | `?category=Hardware` list sorted by name | Composite: equality on the leading column, then ordered by `name` without an extra sort. Note: the API filters with `category__iexact` (`UPPER(category)`), so fully serving that filter would need a functional index on `Upper('category')`. |
 | `Supplier.name`, `Warehouse.code` (unique) | Lookup / uniqueness | Constraint-backed indexes. |
 | `StockLevel (product, warehouse)` (unique) | "Stock of X in warehouse Y"; blocks duplicate rows | One row per pair is a business rule; the constraint's index also serves product-first lookups. |
 | `StockLevel (warehouse, quantity)` | "Everything in warehouse Y, lowest stock first" | Warehouse equality then quantity ordering/range for low-stock reporting. |
@@ -231,6 +231,8 @@ Indexes speed up reads but cost write time and storage, so each one maps to a re
 | FK columns (`order`, `product`, etc.) | Joins, cascades, `PROTECT` checks | Django indexes foreign keys by default. |
 
 Deliberately **not** indexed: `unit_price`, `notes`, `is_active` (low selectivity). Add them only if `EXPLAIN ANALYZE` shows a real slow query.
+
+**Search note:** `?search=` does substring matching (`ILIKE '%term%'`). Speeding that up would need a trigram index (PostgreSQL `pg_trgm` with a GIN index). I have not added one because the catalogue is small and it needs a database extension; it is the first index to add if search becomes slow.
 
 ## Testing & CI/CD
 
