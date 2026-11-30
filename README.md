@@ -54,6 +54,9 @@ python -m venv venv
 source venv/bin/activate
 
 pip install -r requirements-dev.txt
+# Local development only: DEBUG=true allows a throwaway SECRET_KEY and localhost.
+# bash:        export DEBUG=true
+# PowerShell:  $env:DEBUG = "true"
 python manage.py migrate        # uses SQLite unless DATABASE_URL is set
 python manage.py createsuperuser
 python manage.py runserver
@@ -246,7 +249,7 @@ Stage 1 builds wheels; stage 2 installs them with `--no-index` into a slim image
 
 ### Environment variables
 `DATABASE_URL`, `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS` (see `.env.example`).  
-**Set a real `SECRET_KEY` and restrict `ALLOWED_HOSTS` outside local development.**
+`SECRET_KEY` is **required**: the service refuses to start without it (only `DEBUG=true` local runs and the test suite may omit it). `ALLOWED_HOSTS` has no default, so set it to your hostnames (comma-separated) in any deployed environment.
 
 ---
 
